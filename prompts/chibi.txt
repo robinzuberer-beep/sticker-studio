@@ -1,0 +1,4 @@
+Redraw the character in the reference image as one single kiss-cut sticker, same pose, same lettering and same art style.
+Change only these: colors: {colors}. Hat: {hat}.
+Keep the outside edge simple and smooth for easy cutting. Use a fully transparent background outside the sticker.
+*No border around the sticker at all, no line or thin or thick borders. NOTHING

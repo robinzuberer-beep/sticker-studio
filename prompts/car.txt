@@ -1,0 +1,13 @@
+Create a kiss-cut sticker sheet based on one central idea: "{idea}"
+Create 3 stickers of the vehicle, stacked top to bottom on a 3.5in x 6.75in sheet. Look: {style}.
+If the look is "3 Different Looks": first a realistic park scene, second a realistic cutout, third a cartoon with this lettering: {wording}.
+Otherwise repeat the same design three times. Keep the exact paint, wheels and stance.
+IMPORTANT FOR KISS CUTTING:
+* Each sticker must be a completely separate design.
+* Leave generous, even spacing between every sticker.
+* No stickers may touch or overlap.
+* Keep the outside edge of each sticker simple and smooth for easy cutting.
+* Keep small decorative elements attached to their main sticker rather than floating separately.
+*No border around the sticker at all, no line or thin or thick borders. NOTHING
+* Use a fully transparent background outside the individual stickers.
+The final image should look like a professionally designed kiss-cut sticker sheet ready for Cricut or Silhouette Print Then Cut
