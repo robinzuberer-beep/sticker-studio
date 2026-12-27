@@ -1,6 +1,7 @@
 // Sticker studio server. Settings come from environment variables (see README.md).
 const express=require('express'),multer=require('multer'),sharp=require('sharp'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {PACKAGES,EXTRAS,slotsFor,showField,SAFE_CHANGES,styleOf,otherStyles,pending,PROMPTS,promptKey,ideaFor}=require('./public/packages.js');
+for(const k of['OPENAI_API_KEY','ETSY_KEYSTRING','ETSY_SHARED_SECRET','ETSY_SHOP_ID'])if(process.env[k])process.env[k]=process.env[k].replace(/\s+/g,''); // stray spaces or line breaks from pasting
 const E=process.env,DATA=E.DATA_DIR||path.join(__dirname,'data'),LIVE=!!E.OPENAI_API_KEY;
 const MODEL=E.IMAGE_MODEL||'gpt-image-2.5-sunburst',QUALITY=E.IMAGE_QUALITY||'high',BG=E.SHEET_BACKGROUND||'transparent',SW=1050,SH=2025;
 const TRIES=+(E.MAX_VERSIONS||3),KEEP_DAYS=+(E.KEEP_DAYS||60),ORN=+(E.ORNAMENT_INCHES||3),DAILY=+(E.MAX_IMAGES_PER_DAY||60),SITE=(E.SITE_URL||'http://localhost:3000').replace(/\/$/,'');
@@ -75,9 +76,16 @@ function buildPrompt(j){const p=pkgOf(j),f={...j.fields,style:styleOf(j),slots:s
   if(like)s+='\n'+(p.id==='buddies'?'Every sticker shows BOTH pets from the reference photos together. Match each one exactly: coat color, markings, ears, eyes and relative size.':like);
   // Always added, whatever the prompt above says.
   s+='\nFamily-friendly. No brand logos or copyrighted characters.';
-  if(p.subject==='person')s+=' Everyone is fully clothed in everyday, event or team clothing, in wholesome scenes.';
+  if(p.subject==='person')s+=' Everyone is fully clothed in everyday, event or team clothing with a natural, loose fit, in wholesome scenes. Every pose faces the front or side, never from behind. Show the jersey number on the chest. Show the whole body including both feet, or a clean head-and-shoulders portrait, never cut off at the legs.';
   if(j.minor)s+=' The person is a child or teen: draw them only as a friendly 3D cartoon, never photorealistic, age-appropriate in every way.';
   return s}
+// Plain-English reason for the admin page. Customers never see it.
+const why=(s,c,m)=>{const t=`${c} ${m}`;return(/verif/i.test(t)?'OpenAI wants your organization verified first. Do that in your OpenAI settings, then try again.'
+  :/quota|billing|credit|spend/i.test(t)?'Your OpenAI account is out of credit or over its limit. Add credit under Billing.'
+  :s===401?'OpenAI did not accept the key. Make a new one and put it in OPENAI_API_KEY on Render.'
+  :s===403?'This OpenAI key is not allowed to make images. Check the key permissions and project.'
+  :s===429?'Too many requests at once. Wait a minute and try again.'
+  :/moderation|safety/i.test(t)?'OpenAI declined this photo or wording.':'OpenAI could not make the sheet.')+` (OpenAI said: ${s} ${String(m||c||'no details').replace(/sk-[\w*.-]+/g,'[key]').slice(0,300)})`};
 async function openai(j,refs,bg=BG){const chibi=j.pkg==='chibi',fd=new FormData();
   fd.set('model',MODEL);fd.set('prompt',buildPrompt(j));fd.set('size',chibi?'1024x1024':'1120x2160');fd.set('quality',QUALITY);fd.set('background',bg);fd.set('output_format','png');fd.set('moderation','auto');
   for(const b of refs)fd.append('image[]',new Blob([b],{type:'image/png'}),'ref.png');
@@ -85,7 +93,7 @@ async function openai(j,refs,bg=BG){const chibi=j.pkg==='chibi',fd=new FormData(
   const d=await r.json();
   if(!r.ok&&bg==='transparent'&&/background|transparen/i.test(d.error?.message+d.error?.param)){console.error('This image model will not make transparent backgrounds. Using white.');return openai(j,refs,'opaque')}
   if(!r.ok){console.error('OpenAI',r.status,d.error?.code,d.error?.message);
-    throw fail(502,/moderation|safety/i.test(d.error?.code+d.error?.message)?'The image service would not make that one. Try a different photo or wording.':'The sheet could not be made just now. Please try again.')}
+    throw Object.assign(fail(502,/moderation|safety/i.test(d.error?.code+d.error?.message)?'The image service would not make that one. Try a different photo or wording.':'The sheet could not be made just now. Please try again.'),{why:why(r.status,d.error?.code,d.error?.message)})}
   return Buffer.from(d.data[0].b64_json,'base64')}
 async function testSheet(j,refs){ // no OpenAI key: repeats the photo so the whole flow can be tried for free
   const chibi=j.pkg==='chibi',W=chibi?1024:1120,H=chibi?1024:2160,n=chibi?1:slotsOf(j),c=n>=9?3:n>=6?2:1,R=Math.ceil(n/c),w=Math.floor(W/c)-60,h=Math.floor((H-120)/R)-60;
@@ -104,8 +112,8 @@ async function make(id){let j=load(id);try{
   await sharp(raw).resize(W,H,{fit:'contain',background:{r:255,g:255,b:255,alpha:BG==='transparent'?0:1}}).withMetadata({density:300}).png().toFile(path.join(dir(id),`v${n}.png`));
   const mark=Buffer.from(`<svg width="600" height="${chibi?600:1157}"><defs><pattern id="p" width="300" height="190" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><text x="10" y="90" font-size="38" font-weight="700" font-family="sans-serif" fill="#fff" fill-opacity=".42" stroke="#000" stroke-opacity=".16">MIGAS PROOF</text></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>`);
   await sharp(path.join(dir(id),`v${n}.png`)).flatten({background:'#fff'}).resize(600).composite([{input:mark}]).jpeg({quality:84}).toFile(path.join(dir(id),`p${n}.jpg`));
-  j=load(id);j.versions.push({n,at:Date.now(),change:j.change});j.status='review';j.error=null;save(j)
- }catch(e){console.error(id,e.message);j=load(id);j.status=j.versions.length?'review':'new';j.error=e.status?e.message:'The sheet could not be made just now. Please try again.';save(j)}}
+  j=load(id);j.versions.push({n,at:Date.now(),change:j.change});j.status='review';j.error=null;j.why=null;save(j)
+ }catch(e){console.error(id,e.message);j=load(id);j.status=j.versions.length?'review':'new';j.error=e.status?e.message:'The sheet could not be made just now. Please try again.';j.why=e.why||(e.code==='ENOENT'&&/prompts/.test(e.message)?'The prompts folder is missing on GitHub. Upload it again.':e.name==='TimeoutError'?'OpenAI took too long to answer. Try again.':e.message);save(j)}}
 
 // ---- customer routes
 const up=multer({storage:multer.memoryStorage(),limits:{fileSize:15e6,files:2}});
