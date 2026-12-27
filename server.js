@@ -1,6 +1,6 @@
 // Sticker studio server. Settings come from environment variables (see README.md).
 const express=require('express'),multer=require('multer'),sharp=require('sharp'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const {PACKAGES,EXTRAS,slotsFor,showField,SAFE_CHANGES,styleOf,otherStyles,pending,PROMPTS,promptKey,ideaFor}=require('./public/packages.js');
+const {PACKAGES,EXTRAS,slotsFor,showField,safeChanges,styleOf,otherStyles,pending,PROMPTS,promptKey,ideaFor}=require('./public/packages.js');
 for(const k of['OPENAI_API_KEY','ETSY_KEYSTRING','ETSY_SHARED_SECRET','ETSY_SHOP_ID'])if(process.env[k])process.env[k]=process.env[k].replace(/\s+/g,''); // stray spaces or line breaks from pasting
 const E=process.env,DATA=E.DATA_DIR||path.join(__dirname,'data'),LIVE=!!E.OPENAI_API_KEY;
 const MODEL=E.IMAGE_MODEL||'gpt-image-2.5-sunburst',QUALITY=E.IMAGE_QUALITY||'high',BG=E.SHEET_BACKGROUND||'transparent',SW=1050,SH=2025;
@@ -69,7 +69,7 @@ function buildPrompt(j){const p=pkgOf(j),f={...j.fields,style:styleOf(j),slots:s
   if(j.kind==='position')s+=`\nThis sheet has exactly 2 large stickers, one above the other. Both show the ${f.position} position in action.`;
   if(j.kind==='sheet'&&!j.change)s+=`\nThe last reference image is a finished sheet. Keep its poses, outfits and scenes, and redraw all of it in a ${f.style} look.`;
   if(f.notes)s+=`\nCustomer notes about how the subject looks: "${f.notes}"`;
-  if(j.change)s+=`\nChange requested to the previous version, shown in the last reference image: "${j.change}"`;
+  if(j.change)s+=`\nChange requested to the previous version, shown in the last reference image: "${j.change}"`+(/^New pose for the /.test(j.change)?`. Replace only that sticker with a completely different pose${p.id==='sports'?` that is a real, recognizable ${f.scene.toLowerCase()} action with the correct equipment${/belt|No set/.test(f.position)?'':` for ${f.position.toLowerCase()}`}`:''}. Keep every other sticker the same.`:'');
   s+=p.id==='chibi'?''
     :'\nNothing runs off the edge of the sheet.';
   const like={pet:'Match the pet in the reference photo exactly: coat color, markings, ears and eyes.',person:'Keep the person in the reference photo recognizable: face shape, hair, skin tone and glasses.',car:'Match the vehicle in the reference photo exactly.'}[p.subject];
@@ -138,7 +138,7 @@ app.post('/api/jobs/:id/make',limit('make',20,60),up.array('photos',2),wrap(asyn
     // decode, straighten, shrink and strip location data
     patch.bufs=[];for(const f of files.slice(0,p.photos[1])){try{patch.bufs.push(await sharp(f.buffer,{limitInputPixels:6e7}).rotate().resize(1536,1536,{fit:'inside',withoutEnlargement:true}).png().toBuffer())}catch{throw fail(400,'We could not read that photo. Please use a JPG or PNG.')}}
   }else{const c=String(b.change||'').replace(/[\r\n"]+/g,' ').trim().slice(0,300);if(!c)throw fail(400,'Tell us what to change.');
-    if(j.minor&&!SAFE_CHANGES.includes(c))throw fail(400,'Choose a change from the list.');patch.change=c;patch.from=j.versions.some(v=>v.n===b.from)?b.from:j.versions.at(-1).n}
+    if(j.minor&&!safeChanges(j).includes(c))throw fail(400,'Choose a change from the list.');patch.change=c;patch.from=j.versions.some(v=>v.n===b.from)?b.from:j.versions.at(-1).n}
   j=load(j.id);if(!['new','review'].includes(j.status))throw fail(409,'This one is already being made.');countImage();
   if(patch.bufs){fs.mkdirSync(dir(j.id),{recursive:true});j.photos=patch.bufs.map((x,i)=>{fs.writeFileSync(path.join(dir(j.id),`photo${i+1}.png`),x);return`photo${i+1}.png`});delete patch.bufs;j.consentAt=Date.now()}
   Object.assign(j,patch,{status:'working',error:null});save(j);make(j.id);r.json(pub(j))}));

@@ -61,5 +61,8 @@ function ideaFor(j){const f=j.fields||{},who=f.name||'The person in the photo',i
  if(j.pkg==='pet')return f.mood==='A mix of everything'?`${who} being dramatic, silly, sassy, sleepy, excited and sweet`:`${who} being ${low(f.mood)}`;
  return(f.scene==='A bit of everything'?`${who} showing off their personality: happy, dramatic, silly, confident, cozy`:`${who} enjoying ${low(f.scene)}`)+c}
 // Changes a customer may ask for when the person pictured is under 18 (picked from a list, never typed).
-const SAFE_CHANGES=['Look more like the photo','Use different poses','Brighter colors','Softer colors','Bigger smile','Simpler backgrounds'];
-if(typeof module!=='undefined')module.exports={PACKAGES,EXTRAS,slotsFor,showField,SAFE_CHANGES,styleOf,otherStyles,pending,PROMPTS,promptKey,ideaFor};
+const SAFE_CHANGES=['Fix the arms, legs or fingers','Fix the uniform or number','Replace any back view or cut-off pose with a front-facing one','Look more like the photo','Use different poses','Brighter colors','Softer colors','Bigger smile','Simpler backgrounds'];
+// One-sticker fixes, named by where the sticker sits on the sheet.
+const spotsFor=j=>{const n=j.kind==='position'?2:slotsFor(PACKAGES.find(p=>p.id===j.pkg),j.variation);return n>=9?['top left','top center','top right','middle left','center','middle right','bottom left','bottom center','bottom right']:n>=6?['top left','top right','middle left','middle right','bottom left','bottom right']:['top','bottom']};
+const safeChanges=j=>[...spotsFor(j).map(s=>`New pose for the ${s} sticker`),...SAFE_CHANGES,'Match the hair in the photo exactly'];
+if(typeof module!=='undefined')module.exports={PACKAGES,EXTRAS,slotsFor,showField,SAFE_CHANGES,safeChanges,styleOf,otherStyles,pending,PROMPTS,promptKey,ideaFor};
