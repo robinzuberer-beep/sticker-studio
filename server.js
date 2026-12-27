@@ -181,6 +181,10 @@ app.post('/admin/login',limit('login',8,15),(q,r)=>{if(!same(String(q.body.passw
 app.get('/admin/data',admin,(q,r)=>r.json({live:LIVE,etsy:etsyReady(),etsyKeys:!!E.ETSY_KEYSTRING,made,daily:DAILY,jobs:all(),prompts:Object.fromEntries(Object.keys(PROMPTS).map(k=>[k,promptText(k)]))}));
 app.post('/admin/jobs',admin,(q,r)=>{const b=q.body,p=PACKAGES.find(p=>p.id===b.pkg),order=String(b.order||'').replace(/\D/g,'');if(!p||order.length<4||!zipKey(b.zip))throw fail(400,'Fill in the order number (4+ digits), ZIP and package.');
   r.json(newJob({addons:Object.fromEntries(p.extras.filter(k=>b.addons?.[k]).map(k=>[k,true])),order,zip:zipKey(b.zip),pkg:p.id,variation:clean(p,b.variation),qty:Math.max(1,+b.qty||1)}))});
+// Removes everything held for an order: photos, art, details, and any extra sheets made from it.
+app.post('/admin/jobs/:id/delete',admin,(q,r)=>{const j=load(q.params.id),set=all().filter(x=>x.id===j.id||x.parent===j.id);
+  if(j.parent)throw fail(400,'Delete the main sheet. Its extras go with it.');if(set.some(x=>x.status==='working'))throw fail(409,'A sheet is being made right now. Try again in a few minutes.');
+  for(const x of set){fs.rmSync(dir(x.id),{recursive:true,force:true});fs.rmSync(jf(x.id),{force:true})}r.json({ok:1,removed:set.length})});
 app.post('/admin/jobs/:id/:do',admin,(q,r)=>{const j=load(q.params.id),a=q.params.do;
   if(a==='printed'&&j.status==='approved')j.status='printed';else if(a==='reopen'&&['approved','printed'].includes(j.status)){
     if(!j.parent&&(j.done?.sheet?.job||j.done?.position?.job))throw fail(409,'Extra sheets were already made from this one. Send those back instead.');
