@@ -29,10 +29,13 @@ A buyer who types in the "Additional Sheet", "Ornament" or "Primary Position Add
 - Ornament: the customer taps a picture. You download it by itself, sized by `ORNAMENT_INCHES`.
 - Position stickers: 2 large stickers with their own proof.
 
+## Email alerts
+Sign up at resend.com with the email address that should get alerts, create an API key with sending access, and set `RESEND_API_KEY` and `ALERT_EMAIL` (that same address). Then press "Send me a test email" on the admin page. You get one email when an order is fully ready to print, and at most one an hour if sheets are failing. No customer details are in the emails.
+
 ## Before you launch
-- Your six prompts (standard, sports, holiday, each in cartoon and realistic) are loaded. Change them any time on the admin page under "Your prompts"; no restart needed. Memorial, car and chibi are still starters.
+- Your six prompts (standard, sports, holiday, each in cartoon and realistic) are loaded. Change them any time on the admin page under "Your prompts"; no restart needed. Car, memorial and chibi prompts draw one sticker at a time and the site lays them out. 3 Different Looks makes 3 images and memorial makes 2, so those cost more per version.
 - Print files are 3.5 x 6.75 inches at 300 dpi with a transparent background, to sit on a 4 x 7 sheet. Import them at 100% size. Keep `IMAGE_MODEL` on a gpt-image-2.5 model; gpt-image-2 no longer makes transparent backgrounds.
-- Chibi: add 13 PNG files to `assets/characters`: `chola-vibes-only`, `con-dios`, `coffee-chisme`, `real-recognize-real`, `dream-big`, `good-vibes-only`, `lil-cholo-big-dreams`, `lowrider-girl`, `por-vida`, `puro-pinche-chicano`, `stay-humble`, `friends-forever-4`, `little-cholo-dreams` (each ending in `.png`).
+- Chibi: the 13 character images are in `assets/characters`, named after the Etsy choices. To swap one, replace the file and keep its name.
 - Packages and choices live in `public/packages.js`. Names must match the Etsy variations.
 - Under-18 photos are always 3D Cartoon with choices picked from lists. Keep that rule.
 - Photos and art are deleted 60 days after the order is opened (`KEEP_DAYS`). Say so in a privacy policy.

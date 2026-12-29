@@ -1,0 +1,5 @@
+Create one gentle memorial sticker of the pet in the uploaded reference photo. Preserve the pet’s likeness, including coat colors and markings, face shape, ears, and any distinctive features visible in the photo. Keep the pose and framing close to the reference, especially if the photo is cropped.
+
+Use the selected design in {{memorial_style}}. For Rainbow Bridge, frame the pet with a soft pastel rainbow and a small cluster of clouds. For In the Clouds, frame the pet with soft clouds and subtle warm light. Keep the face clear and make the pet the focal point. Add wings, a halo, or other details only if explicitly requested in {{customer_notes}}.
+
+Add {{pet_name}} and {{memorial_dates}} only when supplied. Copy them exactly, keeping the lettering clear and readable at sticker size. Omit any blank text fields. Output one cohesive sticker on a transparent background with no added white border. Keep all clouds, lettering, and decorative elements fully in frame.

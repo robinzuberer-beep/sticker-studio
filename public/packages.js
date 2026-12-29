@@ -17,7 +17,7 @@ const PACKAGES=[
  fields:[{id:'name',label:'Both pet names',required:true},{id:'theme',label:'Theme',options:['Everyday best friends',...HOLIDAYS]},
   {id:'notes',label:'Anything we should not miss?',hint:'Which one is bigger, markings, collars',long:true}]},
 {id:'memorial',extras:['sheet','ornament'],listing:'4583504774',name:'Pet memorial set',subject:'pet',photos:[1,2],slots:2,variations:{},
- fields:[{id:'style',label:'Style',options:['3D Realistic','3D Cartoon'],etsy:'Style of Sticker'},{id:'name',label:"Pet's name",required:true},{id:'notes',label:'Special details to preserve',long:true}]},
+ fields:[{id:'style',label:'Style',options:['3D Realistic','3D Cartoon'],etsy:'Style of Sticker'},{id:'name',label:"Pet's name",required:true},{id:'words',label:'Put the name on the stickers?',options:['No, pictures only','Yes, add the name']},{id:'dates',label:'Dates to add',hint:'Optional. Example: 2012 to 2026'},{id:'notes',label:'Special details to preserve',hint:'Markings, a favorite toy, a halo or wings if you would like them',long:true}]},
 {id:'character',extras:['sheet'],listing:'4578199815',name:'Photo character sheet',subject:'person',photos:[1,2],slots:9,
  variations:{'Choose Sticker Style':['PERSONALITY','HOLIDAY/Other Event'],'Choose Style Look':STYLE},
  fields:[{id:'scene',label:'Scenes',options:['A bit of everything','Coffee and cozy days','Music and dancing','Sports and outdoors','Books and school','Baking and food','Travel'],when:['Choose Sticker Style','PERSONALITY']},
@@ -37,7 +37,7 @@ const PACKAGES=[
   {id:'wording',label:'Wording and lettering style',hint:'Example: 707, Old English',when:['Sticker Package','3 Different Looks']}]},
 {id:'chibi',extras:[],listing:'4620864584',name:'Custom Chibi Chicano',subject:'character',photos:[0,0],slots:1,
  variations:{'Sticker Sheet':['Chola Vibes Only','Con Dios','Coffee & Chisme','Real Recognize Real','Dream Big','Good Vibes Only','Lil Cholo Big Dreams','Lowrider Girl','Por Vida','Puro Pinche Chicano','Stay Humble','Friends Forever 4','Little Cholo Dreams']},
- fields:[{id:'colors',label:'Colors',required:true,hint:'Example: pink bandana, gold hoops'},{id:'hat',label:'Hat',hint:'Example: black cap'}]}
+ fields:[{id:'colors',label:'Colors',required:true,etsy:'Personalization',hint:'Example: pink bandana, gold hoops'},{id:'hat',label:'Hat',hint:'Example: plain black cap. No team or brand logos.'},{id:'notes',label:'Anything else to change?',long:true}]}
 ];
 const slotsFor=(p,v)=>Object.values(v).some(x=>/holiday/i.test(x))?6:p.slots;
 const showField=(f,v,adult)=>(!f.when||v[f.when[0]]===f.when[1])&&(!f.adult||adult);
@@ -48,9 +48,15 @@ const otherStyles=j=>j.minor?[]:['3D Cartoon','3D Realistic'].filter(s=>s!==styl
 // What the customer still has to choose after approving the main sheet.
 const pending=j=>j.parent||!j.approved?[]:Object.keys(EXTRAS).filter(k=>j.addons?.[k]&&!j.done?.[k]);
 // Which of Robin's prompts an order uses, and the central idea that goes in the quotes.
-const PROMPTS={'standard-cartoon':'Standard, 3D Cartoon','standard-realistic':'Standard, 3D Realistic','sports-cartoon':'Sports, 3D Cartoon','sports-realistic':'Sports, 3D Realistic','holiday-cartoon':'Holiday, 3D Cartoon','holiday-realistic':'Holiday, 3D Realistic',memorial:'Pet memorial (starter)',car:'Car (starter)',chibi:'Chibi Chicano (starter)'};
+const PROMPTS={'standard-cartoon':'Standard, 3D Cartoon','standard-realistic':'Standard, 3D Realistic','sports-cartoon':'Sports, 3D Cartoon','sports-realistic':'Sports, 3D Realistic','holiday-cartoon':'Holiday, 3D Cartoon','holiday-realistic':'Holiday, 3D Realistic','car-realistic':'Car, 3D Realistic','car-cartoon':'Car, 3D Cartoon','car-scene':'Car, park scene (3 Different Looks)','memorial-single':'Pet memorial','chibi-single':'Chibi Chicano'};
 const isHoliday=j=>Object.values(j.variation).some(v=>/holiday/i.test(v))||j.pkg==='buddies'&&j.fields.theme!=='Everyday best friends';
-const promptKey=j=>PROMPTS[j.pkg]?j.pkg:(j.pkg==='sports'?'sports':isHoliday(j)?'holiday':'standard')+(styleOf(j)==='3D Realistic'?'-realistic':'-cartoon');
+// Packages whose prompt draws one sticker at a time. The server lays them out on the sheet, top to bottom.
+function piecesFor(j){const cart=styleOf(j)==='3D Cartoon',f=j.fields||{};
+ if(j.pkg==='chibi')return[{key:'chibi-single'}];
+ if(j.pkg==='memorial')return[{key:'memorial-single',design:'In the Clouds'},{key:'memorial-single',design:'Rainbow Bridge'}];
+ if(j.pkg==='car')return!j.style&&j.variation['Sticker Package']==='3 Different Looks'?[{key:'car-scene'},{key:'car-realistic'},{key:'car-cartoon',text:f.wording}]:[{key:cart?'car-cartoon':'car-realistic',repeat:3}];
+ return null}
+const promptKey=j=>(j.pkg==='sports'?'sports':isHoliday(j)?'holiday':'standard')+(styleOf(j)==='3D Realistic'?'-realistic':'-cartoon');
 function ideaFor(j){const f=j.fields||{},who=f.name||'The person in the photo',is=j.pkg==='buddies'?'are':'is',low=s=>s[0].toLowerCase()+s.slice(1);
  if(j.pkg==='memorial')return`Remembering ${who}`;if(j.pkg==='car')return f.name;if(j.pkg==='chibi')return'';
  if(j.pkg==='sports'){const p=f.position||'',s=['Dance','Cheer','Martial arts'].includes(f.scene)?'doing '+low(f.scene):'playing '+low(f.scene);
@@ -65,4 +71,4 @@ const SAFE_CHANGES=['Fix the arms, legs or fingers','Fix the uniform or number',
 // One-sticker fixes, named by where the sticker sits on the sheet.
 const spotsFor=j=>{const n=j.kind==='position'?2:slotsFor(PACKAGES.find(p=>p.id===j.pkg),j.variation);return n>=9?['top left','top center','top right','middle left','center','middle right','bottom left','bottom center','bottom right']:n>=6?['top left','top right','middle left','middle right','bottom left','bottom right']:['top','bottom']};
 const safeChanges=j=>[...spotsFor(j).map(s=>`New pose for the ${s} sticker`),...SAFE_CHANGES,'Match the hair in the photo exactly'];
-if(typeof module!=='undefined')module.exports={PACKAGES,EXTRAS,slotsFor,showField,SAFE_CHANGES,safeChanges,styleOf,otherStyles,pending,PROMPTS,promptKey,ideaFor};
+if(typeof module!=='undefined')module.exports={PACKAGES,EXTRAS,slotsFor,showField,SAFE_CHANGES,safeChanges,styleOf,otherStyles,pending,PROMPTS,promptKey,piecesFor,ideaFor};

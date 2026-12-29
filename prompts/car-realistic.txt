@@ -1,0 +1,5 @@
+Create one realistic 3D illustrated sticker of the vehicle in the uploaded reference photo. Use the photo as the source of truth for the body shape, paint color, trim, and visible modifications. Keep the camera angle close to the reference unless the customer requests another angle in {{customer_notes}}.
+
+Give special attention to the headlights and taillights visible in the reference, the wheel design and fitment, and the stance. Preserve the rear drop and front-to-rear ride height shown in the photo. Apply only the changes explicitly requested in {{customer_notes}}. If the notes are blank, preserve the vehicle as shown.
+
+Use clean edges, controlled reflections, and enough contrast to keep the wheels and lights readable at sticker size. Keep the entire vehicle in frame with clear space around it. Output one isolated sticker on a transparent background with no added white border. Omit scenery, ground shadows, mockup surfaces, and added text.

@@ -1,0 +1,7 @@
+Create one Chibi Chicano sticker in the style of the supplied Migas Gifts artwork. Follow {{customization_type}}.
+
+For a recolor, use the selected Migas Gifts character as the reference. Preserve its face, pose, silhouette, outfit design, and accessories. Change only the colors specified in {{color_choices}} or the details explicitly requested in {{customer_notes}}.
+
+For a photo-based character, use the uploaded photo for the person’s likeness and the supplied Migas Gifts artwork for the illustration style. Preserve recognizable features such as skin tone, hairstyle, glasses, facial hair, and expression. Use chibi proportions, bold clean outlines, and expressive features. Draw clothing and accessories from the photo or the customer’s explicit requests.
+
+Use {{custom_text}} only when supplied and copy it exactly. Output one isolated sticker on a transparent background, with the complete design in frame and no added white border, scenery, or mockup.
